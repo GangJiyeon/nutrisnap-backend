@@ -1,6 +1,6 @@
 # NutriSnap Backend: feed, comments, likes, share links
 
-My part of the Spring Boot backend of NutriSnap, a two-person meal-logging app.
+My part of the Spring Boot backend of NutriSnap, a health-management app for tracking meals, exercise, weight, and water intake. Two developers built it.
 The team repository is private, so this repository contains only the code I wrote.
 
 **It does not run on its own.** The build file, configuration, and shared classes such as `ResponseClass`, `UserAccount`, and the JWT interceptor stay in the team repository. Sign-up, login, JWT, and the meal-log API were written by my teammate.
