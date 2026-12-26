@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.demo.mapper.FeedLikeMapper">
+    <insert id="addFeedLike">
+        INSERT INTO tb_feed_likes (feed_id, user_id, created_at)
+        VALUES (#{feedId}, #{userId}, now())
+    </insert>
+
+    <delete id="deleteFeedLike">
+        DELETE FROM tb_feed_likes
+        WHERE feed_id = #{feedId} AND user_id = #{userId}
+    </delete>
+
+    <select id="countFeedLike" resultType="int">
+        SELECT COUNT(*)
+        FROM tb_feed_likes
+        WHERE feed_id = #{feedId}
+    </select>
+
+    <select id="existsFeedLike" resultType="boolean">
+        SELECT EXISTS (
+        SELECT 1 FROM tb_feed_likes
+        WHERE feed_id = #{feedId} AND user_id = #{userId}
+        )
+    </select>
+</mapper>

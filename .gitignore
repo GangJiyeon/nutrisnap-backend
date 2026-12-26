@@ -1,0 +1,8 @@
+*.properties
+*.yml
+.env*
+.idea/
+build/
+.gradle/
+uploads/
+.DS_Store

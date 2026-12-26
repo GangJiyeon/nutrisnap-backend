@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.demo.mapper.FeedImageMapper">
+
+    <resultMap id="feedImageResultMap" type="com.example.demo.domain.FeedImage">
+        <id property="id" column="id"/>
+        <result property="feedId" column="feed_id"/>
+        <result property="imageUrl" column="image_url"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insertImages">
+        INSERT INTO tb_feed_images (feed_id, image_url, sort_order, created_at)
+        VALUES
+        <foreach collection="images" item="img" separator=",">
+            (#{img.feedId}, #{img.imageUrl}, #{img.sortOrder}, now())
+        </foreach>
+    </insert>
+
+    <select id="findImagesByFeedId" resultMap="feedImageResultMap">
+        SELECT * FROM tb_feed_images
+        WHERE feed_id = #{feedId}
+        ORDER BY sort_order ASC
+    </select>
+
+    <select id="findImagesByFeedIds" resultMap="feedImageResultMap">
+        SELECT * FROM tb_feed_images
+        WHERE feed_id IN
+        <foreach collection="feedIds" item="fid" open="(" separator="," close=")">
+            #{fid}
+        </foreach>
+        ORDER BY feed_id, sort_order ASC
+    </select>
+
+    <delete id="deleteImagesByFeedId">
+        DELETE FROM tb_feed_images WHERE feed_id = #{feedId}
+    </delete>
+
+</mapper>

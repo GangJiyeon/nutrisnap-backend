@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.demo.mapper.FeedCommentMapper">
+
+    <resultMap id="feedCommentResultMap" type="com.example.demo.domain.FeedComment">
+        <id property="id" column="id"/>
+        <result property="feedId" column="feed_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="parentCommentId" column="parent_comment_id"/>
+        <result property="content" column="content"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="addFeedComment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tb_feed_comments (feed_id, user_id, parent_comment_id, content, created_at)
+        VALUES (#{feedId}, #{userId}, #{parentCommentId}, #{content}, now())
+    </insert>
+
+    <delete id="deleteFeedComment">
+        DELETE FROM tb_feed_comments
+        WHERE id = #{commentId} AND user_id = #{userId}
+    </delete>
+
+    <select id="getFeedComments" resultMap="feedCommentResultMap">
+        SELECT id, feed_id, user_id, parent_comment_id, content, created_at
+        FROM tb_feed_comments
+        WHERE feed_id = #{feedId}
+        ORDER BY created_at ASC
+    </select>
+
+</mapper>

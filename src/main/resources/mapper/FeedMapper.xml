@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.demo.mapper.FeedMapper">
+
+    <resultMap id="feedResultMap" type="com.example.demo.domain.Feed">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="foodLogId" column="food_log_id"/>
+        <result property="content" column="content"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insertFeed" parameterType="com.example.demo.domain.Feed"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tb_feeds (user_id, food_log_id, content, created_at)
+        VALUES (#{userId}, #{foodLogId}, #{content}, now())
+    </insert>
+
+    <select id="findAllFeeds" resultMap="feedResultMap">
+        SELECT * FROM tb_feeds
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findFeedsByUserId" resultMap="feedResultMap">
+        SELECT * FROM tb_feeds
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findFeedById" resultMap="feedResultMap">
+        SELECT * FROM tb_feeds WHERE id = #{id}
+    </select>
+
+    <update id="updateFeedContent">
+        UPDATE tb_feeds
+        SET content = #{content}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteFeed">
+        DELETE FROM tb_feeds WHERE id = #{id}
+    </delete>
+</mapper>
