@@ -2,7 +2,7 @@
 
 [한국어](README.md) | **English**
 
-The 14 APIs I built for the Spring Boot backend of NutriSnap, a health-management app made by a team of two. The team repository is private, so only the code I wrote is here. It does not run on its own because the build file and shared classes are not included.
+The 14 APIs I built for the Spring Boot backend of NutriSnap, a health-management app made by a team of two.
 
 [Inference API repository](https://github.com/GangJiyeon/NutriSnap-ML) · [Case study](https://gangjiyeon.github.io/me.portfolio/nutrisnap.html)
 
@@ -12,6 +12,21 @@ The 14 APIs I built for the Spring Boot backend of NutriSnap, a health-managemen
 Request → JWT interceptor (by my teammate) → Controller → Service (owner check, transaction) → MyBatis → PostgreSQL
 Shared link (/api/public) → opened with a token, no login
 ```
+
+## What I Fixed
+
+**Permissions** — At first the API trusted the `userId` sent in the request body, so a caller could
+act as another user. Every write endpoint now takes the author from the login token
+(`@RequestAttribute("loginUser")`) and overwrites whatever the request sent.
+([FeedController](src/main/java/com/example/demo/controller/FeedController.java))
+
+**Query count** — Images were fetched per post, so N posts meant N+1 queries. They are now loaded
+together with `IN`, fixing it at two queries per page.
+([FeedServiceImpl](src/main/java/com/example/demo/service/FeedServiceImpl.java) ·
+[FeedImageMapper.xml](src/main/resources/mapper/FeedImageMapper.xml))
+
+**Responses** — The status in the body did not match the real HTTP status code. The two are now
+aligned. ([Responses](src/main/java/com/example/demo/common/Responses.java))
 
 ## API
 
@@ -26,16 +41,11 @@ Shared link (/api/public) → opened with a token, no login
 
 | Item | Details |
 |---|---|
-| Feed images | Two queries per page, however many posts it has. Images are loaded together with `IN` ([FeedServiceImpl](src/main/java/com/example/demo/service/FeedServiceImpl.java)) |
 | Saving posts | Creating, editing, or deleting a post and its images happens in one transaction. Image order is saved ([FeedMapper.xml](src/main/resources/mapper/FeedMapper.xml)) |
 | Likes | One API adds or removes a like and returns the count and the user's own status ([FeedLikeServiceImpl](src/main/java/com/example/demo/service/FeedLikeServiceImpl.java)) |
 | Replies | Comments are loaded in one query and built into a tree with a `HashMap` ([FeedCommentServiceImpl](src/main/java/com/example/demo/service/FeedCommentServiceImpl.java)) |
 | Share links | 32-character random token that expires after 30 days. Missing links return 404; expired or revoked links return 410. Only the creator can revoke a link ([PublicShareController](src/main/java/com/example/demo/controller/PublicShareController.java)) |
 | Shared data | Nutrition, exercise, and weight records are stored in one table as `jsonb`, using a MyBatis TypeHandler I wrote ([JsonbTypeHandler](src/main/java/com/example/demo/mapper/typehandler/JsonbTypeHandler.java)) |
-| Permissions | The author comes from the login token, and only the owner can edit or delete ([FeedController](src/main/java/com/example/demo/controller/FeedController.java)) |
-| Responses | The status in the body matches the real HTTP status code ([Responses](src/main/java/com/example/demo/common/Responses.java)) |
-
-At first, the API trusted the `userId` sent in the request, so a caller could act as another user. I changed it to use the login token.
 
 ## Tests
 
@@ -48,7 +58,8 @@ There are ten unit tests, which run inside the team project.
 | Feed (2) | Images loaded in one query, image query skipped when there are no posts |
 | Comments (1) | Reply tree built from one query |
 
-## Limitations
+## Scope and Limitations
 
+- The team repository is private, so only the code I wrote is here. The build file, configuration, and shared classes are not included, so **it does not run on its own.** Sign-up, login, JWT, and the meal-log API were written by my teammate.
 - The like toggle reads first and then writes, so it does not handle simultaneous requests safely.
 - The feed API has no upper limit on page size.
