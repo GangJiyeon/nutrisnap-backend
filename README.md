@@ -27,16 +27,26 @@
 | 항목 | 내용 |
 |---|---|
 | 피드 이미지 | 게시글 수와 관계없이 페이지당 쿼리 2번. 이미지를 `IN`으로 한 번에 조회 ([FeedServiceImpl](src/main/java/com/example/demo/service/FeedServiceImpl.java)) |
+| 피드 저장 | 게시글과 이미지의 등록·수정·삭제를 트랜잭션 하나로 처리. 이미지 순서 저장 ([FeedMapper.xml](src/main/resources/mapper/FeedMapper.xml)) |
+| 좋아요 | 한 API로 등록·취소하고 좋아요 수와 내 상태를 함께 반환 ([FeedLikeServiceImpl](src/main/java/com/example/demo/service/FeedLikeServiceImpl.java)) |
 | 대댓글 | 댓글을 쿼리 1번으로 가져와 `HashMap`으로 트리 구성 ([FeedCommentServiceImpl](src/main/java/com/example/demo/service/FeedCommentServiceImpl.java)) |
-| 공유 링크 | 32자 랜덤 토큰, 30일 후 만료. 없는 링크는 404, 만료·취소된 링크는 410 ([PublicShareController](src/main/java/com/example/demo/controller/PublicShareController.java)) |
+| 공유 링크 | 32자 랜덤 토큰, 30일 후 만료. 없는 링크는 404, 만료·취소된 링크는 410. 만든 사람만 취소 가능 ([PublicShareController](src/main/java/com/example/demo/controller/PublicShareController.java)) |
 | 공유 데이터 | 영양·운동·체중 기록을 테이블 하나에 `jsonb`로 저장. MyBatis TypeHandler 직접 구현 ([JsonbTypeHandler](src/main/java/com/example/demo/mapper/typehandler/JsonbTypeHandler.java)) |
-| 권한 | 작성자를 로그인 토큰에서 가져오고, 수정·삭제는 본인만 가능 |
+| 권한 | 작성자를 로그인 토큰에서 가져오고, 수정·삭제는 본인만 가능 ([FeedController](src/main/java/com/example/demo/controller/FeedController.java)) |
+| 응답 형식 | 본문의 상태값과 실제 HTTP 상태 코드를 일치시킴 ([Responses](src/main/java/com/example/demo/common/Responses.java)) |
 
 권한은 처음에 요청의 `userId`를 그대로 믿는 구조였습니다. 다른 사람 행세를 할 수 있어 토큰 기준으로 바꿨습니다.
 
 ## 테스트
 
-단위 테스트 10개로 공유 링크 만료·취소, 본인 확인, 이미지 쿼리 횟수, 댓글 트리를 확인합니다. 팀 프로젝트 안에서 실행됩니다.
+단위 테스트 10개이며 팀 프로젝트 안에서 실행됩니다.
+
+| 대상 | 확인하는 내용 |
+|---|---|
+| 공유 링크 조회 (4개) | 정상 200, 없는 링크 404, 만료 410, 취소 410 |
+| 공유 링크 생성·취소 (3개) | 32자 토큰과 30일 만료, 허용하지 않는 종류 거부, 본인만 취소 |
+| 피드 (2개) | 이미지를 쿼리 1번으로 조회, 게시글이 없으면 이미지 조회 생략 |
+| 댓글 (1개) | 쿼리 1번으로 대댓글 트리 구성 |
 
 ## 한계
 
