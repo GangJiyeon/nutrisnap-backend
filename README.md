@@ -17,7 +17,7 @@
 
 ```
 src/main/java/com/example/demo/
-├── controller/              # 토큰에서 작성자를 받아 요청값을 덮어씀
+├── controller/              # 토큰에서 작성자를 확인해 요청값 대체
 ├── service/                 # 소유자 검증, 트랜잭션 경계
 ├── mapper/                  # MyBatis 인터페이스
 │   └── typehandler/         # jsonb ↔ 객체 변환 직접 구현
@@ -27,7 +27,7 @@ src/main/resources/mapper/   # SQL
 src/test/java/               # 단위 테스트 10개
 ```
 
-팀 저장소가 비공개라 제가 작성한 코드만 옮겼습니다. 빌드 파일·설정·공통 클래스가 빠져 있어
+팀 저장소가 비공개이므로 직접 작성한 코드만 공개했습니다. 빌드 파일·설정·공통 클래스가 포함되지 않아
 단독으로는 실행되지 않습니다. 회원가입·로그인·JWT·식사 기록 API는 팀원이 작성했습니다.
 
 ## 읽는 순서
@@ -51,20 +51,20 @@ src/test/java/               # 단위 테스트 10개
 ## 설계
 
 **토큰 기준 작성자 확정**
-요청 본문의 `userId`를 믿으면 다른 사용자 행세가 가능합니다. 쓰기 엔드포인트는 모두 작성자를
-로그인 토큰(`@RequestAttribute("loginUser")`)에서 받아 요청값을 덮어씁니다.
+요청 본문의 `userId`를 그대로 신뢰하면 사용자 사칭이 가능합니다. 쓰기 엔드포인트는 모두 작성자를
+로그인 토큰(`@RequestAttribute("loginUser")`)에서 확인해 요청값을 대체합니다.
 
 **이미지 조회 N+1 제거**
-게시글마다 이미지를 조회하면 N개에 쿼리가 N+1번 나갑니다. 게시글 ID를 모아 `IN` 한 번으로
-가져오고 메모리에서 묶습니다. 게시글 수와 무관하게 페이지당 2회입니다. 페이지 크기에는 상한을
-두지 않았습니다.
+게시글마다 이미지를 조회하면 게시글 N개에 쿼리가 N+1회 실행됩니다. 게시글 ID를 모아 `IN` 조건으로
+한 번에 조회한 뒤 메모리에서 게시글별로 매핑합니다. 게시글 수와 무관하게 페이지당 쿼리는 2회입니다.
+페이지 크기 상한은 적용하지 않았습니다.
 
-**계정 없이 열리는 공유 링크**
-받는 사람이 가입하지 않아도 보도록 `/api/public` 경로를 따로 뒀습니다. 32자 랜덤 토큰, 30일 만료.
-없는 토큰은 404, 만료·취소는 410으로 나눕니다. 취소는 만든 사람만 가능합니다.
+**비로그인 공유 링크**
+가입하지 않은 사용자도 조회할 수 있도록 `/api/public` 경로를 분리했습니다. 토큰은 32자 난수이며 30일 후 만료됩니다.
+존재하지 않는 토큰은 404, 만료·취소된 토큰은 410을 반환합니다. 취소는 만든 사람만 가능합니다.
 
 **공유 데이터 jsonb 단일 컬럼**
-영양·운동·체중은 기록마다 필드가 다릅니다. 테이블을 나누지 않고 한 컬럼에 `jsonb`로 담았습니다.
+영양·운동·체중은 기록마다 필드가 다릅니다. 테이블을 분리하지 않고 `jsonb` 단일 컬럼에 저장합니다.
 MyBatis TypeHandler는 직접 구현했습니다.
 
 ## 구현
@@ -72,8 +72,8 @@ MyBatis TypeHandler는 직접 구현했습니다.
 | 항목 | 내용 |
 |---|---|
 | 피드 저장 | 게시글과 이미지의 등록·수정·삭제를 트랜잭션 하나로 처리. 이미지 순서 저장 ([FeedMapper.xml](src/main/resources/mapper/FeedMapper.xml)) |
-| 좋아요 | 한 엔드포인트로 등록·취소하고 좋아요 수와 내 상태를 함께 반환. 조회 후 저장이라 동시 요청은 안전하지 않음 ([FeedLikeServiceImpl](src/main/java/com/example/demo/service/FeedLikeServiceImpl.java)) |
-| 대댓글 | 댓글을 쿼리 1번으로 가져와 `HashMap`으로 트리 구성 ([FeedCommentServiceImpl](src/main/java/com/example/demo/service/FeedCommentServiceImpl.java)) |
+| 좋아요 | 한 엔드포인트로 등록·취소하고 좋아요 수와 내 상태를 함께 반환. 조회 후 저장하는 방식이며 동시성 제어는 미적용 ([FeedLikeServiceImpl](src/main/java/com/example/demo/service/FeedLikeServiceImpl.java)) |
+| 대댓글 | 쿼리 1회로 댓글을 조회하고 `HashMap`으로 트리 구성 ([FeedCommentServiceImpl](src/main/java/com/example/demo/service/FeedCommentServiceImpl.java)) |
 | 응답 형식 | 본문의 상태값과 실제 HTTP 상태 코드를 일치시킴 ([Responses](src/main/java/com/example/demo/common/Responses.java)) |
 
 ## 테스트
